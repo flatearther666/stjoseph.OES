@@ -6,6 +6,7 @@ interface RequirementItem {
   description: string;
   emoji: string;
   uploaded: boolean;
+  fileName: string | null;
 }
 export function Requirements() {
   const [requirements, setRequirements] = useState<RequirementItem[]>([
@@ -14,44 +15,70 @@ export function Requirements() {
     label: 'Birth Certificate',
     description: 'PSA Authenticated Birth Certificate',
     emoji: '📜',
-    uploaded: false
+    uploaded: false,
+    fileName: null,
+    fileName: null
   },
   {
     id: 'barangay',
     label: 'Barangay Clearance',
     description: 'Latest Barangay Clearance for residency proof',
     emoji: '🏘️',
-    uploaded: false
+    uploaded: false,
+    fileName: null,
+    fileName: null
   },
   {
     id: 'immunization',
     label: 'Immunization Card',
     description: 'Copy of Baby Book / Vaccination Records',
     emoji: '💉',
-    uploaded: false
+    uploaded: false,
+    fileName: null,
+    fileName: null
   },
   {
     id: 'photo_id',
     label: 'Parent/Guardian ID',
     description: 'Valid Government ID of Guardian',
     emoji: '🪪',
-    uploaded: false
+    uploaded: false,
+    fileName: null,
+    fileName: null
   }]
   );
-  const handleUpload = (id: string) => {
+  const handleFileSelect = (id: string) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.pdf,.docx';
+    input.onchange = (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (file) {
+        setRequirements((prev) =>
+          prev.map((req) =>
+            req.id === id ? { ...req, fileName: file.name } : req
+          )
+        );
+      }
+    };
+    input.click();
+  };
+
+  const handleConfirmUpload = (id: string) => {
     // Simulate upload delay
     setTimeout(() => {
       setRequirements((prev) =>
-      prev.map((req) =>
-      req.id === id ?
-      {
-        ...req,
-        uploaded: true
-      } :
-      req
-      )
+        prev.map((req) =>
+          req.id === id ? { ...req, uploaded: true, fileName: null } : req
+        )
       );
     }, 800);
+  };
+
+  const handleCancelUpload = (id: string) => {
+    setRequirements((prev) =>
+      prev.map((req) => (req.id === id ? { ...req, fileName: null } : req))
+    );
   };
   const uploadedCount = requirements.filter((r) => r.uploaded).length;
   const totalCount = requirements.length;
@@ -138,46 +165,57 @@ export function Requirements() {
                 <p className="text-sm text-gray-500 mb-4">{req.description}</p>
 
                 <AnimatePresence mode="wait">
-                  {req.uploaded ?
-                <motion.div
-                  key="uploaded"
-                  initial={{
-                    opacity: 0,
-                    scale: 0.8
-                  }}
-                  animate={{
-                    opacity: 1,
-                    scale: 1
-                  }}
-                  className="flex items-center gap-2 p-3 bg-[#BBF7D0]/20 rounded-xl">
-
+                  {req.uploaded ? (
+                    <motion.div
+                      key="uploaded"
+                      initial={{ opacity: 0, scale: 0.8 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      className="flex items-center gap-2 p-3 bg-[#BBF7D0]/20 rounded-xl"
+                    >
                       <span className="text-green-600 font-bold text-sm">
                         Document Uploaded
                       </span>
                       <span className="text-green-600">✓</span>
-                    </motion.div> :
-
-                <motion.button
-                  key="upload"
-                  initial={{
-                    opacity: 0
-                  }}
-                  animate={{
-                    opacity: 1
-                  }}
-                  onClick={() => handleUpload(req.id)}
-                  whileHover={{
-                    scale: 1.02
-                  }}
-                  whileTap={{
-                    scale: 0.98
-                  }}
-                  className="w-full py-3 px-6 bg-[#BAE6FD] hover:bg-[#7DD3FC] rounded-xl font-bold text-gray-700 transition-colors flex items-center justify-center gap-2 shadow-sm">
-
+                    </motion.div>
+                  ) : req.fileName ? (
+                    <motion.div
+                      key="confirm"
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="p-3 bg-gray-100 rounded-xl"
+                    >
+                      <p className="text-sm text-gray-700 mb-2 truncate">
+                        {req.fileName}
+                      </p>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => handleConfirmUpload(req.id)}
+                          className="flex-1 py-2 px-4 bg-green-500 text-white rounded-lg text-sm font-bold"
+                        >
+                          Confirm
+                        </button>
+                        <button
+                          onClick={() => handleCancelUpload(req.id)}
+                          className="flex-1 py-2 px-4 bg-red-500 text-white rounded-lg text-sm font-bold"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </motion.div>
+                  ) : (
+                    <motion.button
+                      key="upload"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      onClick={() => handleFileSelect(req.id)}
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      className="w-full py-3 px-6 bg-[#BAE6FD] hover:bg-[#7DD3FC] rounded-xl font-bold text-gray-700 transition-colors flex items-center justify-center gap-2 shadow-sm"
+                    >
                       <span className="text-lg">📤</span>
                       Upload File
                     </motion.button>
-                }
+                  )}
                 </AnimatePresence>
               </div>
             </div>
